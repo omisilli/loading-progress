@@ -10,7 +10,7 @@ from HTML attributes; Next and static sites alike; no dependencies.
 ```
 
 ```sh
-npm install github:omisilli/loading-progress#v1.3.0
+npm install @plusguard/loading-progress
 ```
 
 ```ts
@@ -29,14 +29,14 @@ Or the CSS from CSS, which lets you pick the cascade layer:
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/omisilli/loading-progress@v1.3.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.1/index.css" />
 <script type="module">
-    import { initLoadingProgress } from "https://cdn.jsdelivr.net/gh/omisilli/loading-progress@v1.3.0/dist/index.js";
+    import { initLoadingProgress } from "https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.1/dist/index.js";
     initLoadingProgress();
 </script>
 ```
 
-Pin the version (`@v1.3.0`) on a live site. A pinned URL never changes;
+Pin the version (`@1.3.1`) on a live site. A pinned URL never changes;
 `@1` follows the newest 1.x release.
 
 ## How long? Nobody knows
