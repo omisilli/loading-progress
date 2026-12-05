@@ -158,8 +158,10 @@
                 background: var(--surface);
                 cursor: pointer;
             }
-            button:hover {
-                background: var(--hover);
+            @media (hover: hover) {
+                button:hover {
+                    background: var(--hover);
+                }
             }
             input {
                 padding: 0.45rem 0.7rem;
