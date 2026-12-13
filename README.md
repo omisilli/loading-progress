@@ -332,7 +332,10 @@ route — so it does not start the bar. If you want one, call
 `startLoading()` in its `onSubmit` and its `done()` once the results are
 in.
 
-See [`examples/react/Example.tsx`](examples/react/Example.tsx).
+See [`examples/react/Example.tsx`](examples/react/Example.tsx): the same page
+as the static example — the made-up wait, the `aria-busy` cards, the links
+with each timing (as `<Link>`), the form and jobs of your own — with the
+wiring above.
 
 ## On a static site
 

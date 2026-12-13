@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { doneLoading, initLoadingProgress, startLoading } from "@plusguard/loading-progress";
@@ -8,7 +8,8 @@ import "@plusguard/loading-progress/index.css";
 
 /*
  * Next (App Router). The bar itself is markup in the root layout, written
- * "loading" so it runs from the first paint:
+ * "loading" so it runs from the first paint — before any script — and
+ * fills once the page is ready:
  *
  *   // app/layout.tsx
  *   <body>
@@ -16,6 +17,8 @@ import "@plusguard/loading-progress/index.css";
  *       <LoadingProgress />
  *       {children}
  *   </body>
+ *
+ * This example page draws the bar itself, so it stands alone.
  */
 
 /* The page change is over once the route has changed — the URL is the one
@@ -40,54 +43,7 @@ export function LoadingProgress() {
     );
 }
 
-/* Links: the bar starts on the click. Timing on the link, or on anything
-   above it — the nearest wins. */
-export function Links() {
-    return (
-        <nav>
-            <ul>
-                <li>
-                    <Link href="/videos">Videos</Link> — the defaults
-                </li>
-                <li>
-                    <Link href="/reports" data-pg-loading-progress-duration="15000">
-                        Reports
-                    </Link>{" "}
-                    — a slow page: a slower creep
-                </li>
-                <li>
-                    <Link href="/search" data-pg-loading-progress-easing="linear">
-                        Search
-                    </Link>{" "}
-                    — the same speed all the way to 90%
-                </li>
-                <li>
-                    <Link href="/settings" data-pg-loading-progress-delay="300">
-                        Settings
-                    </Link>{" "}
-                    — shows only if it takes longer than 0.3s
-                </li>
-                <li>
-                    {/* The same page, another query: the bar runs, and
-                        scroll={false} keeps the page where it is — a new
-                        route opens at the top otherwise (Next's choice). */}
-                    <Link href="?page=2" scroll={false}>
-                        Page 2 of the results
-                    </Link>{" "}
-                    — stays where you are
-                </li>
-                <li data-pg-loading-progress="off">
-                    <a href="/export.csv">Export</a> — a file served as a download: no bar
-                </li>
-                <li>
-                    <a href="#comments">Comments</a> — this page: no bar
-                </li>
-            </ul>
-        </nav>
-    );
-}
-
-/* Loading skeleton for a route — app/videos/loading.tsx. aria-busy is what
+/* A route's loading skeleton — app/videos/loading.tsx. aria-busy is what
    the bar waits for; any skeleton, or none, will do. */
 export function VideosLoading() {
     return (
@@ -97,31 +53,11 @@ export function VideosLoading() {
     );
 }
 
-/* A job of your own: startLoading() returns its done(). Several at once:
-   the bar fills when the last one is done. */
-export function SaveButton({ save }: { save: () => Promise<void> }) {
-    return (
-        <button
-            type="button"
-            onClick={async () => {
-                const done = startLoading({ duration: 6000, easing: "linear" });
-                try {
-                    await save();
-                } finally {
-                    done();
-                }
-            }}
-        >
-            Save
-        </button>
-    );
-}
-
 /*
- * Demo only — a made-up wait, as the static example has: a box (top left)
- * with stops from 0s to 5s, the cards' "data" taking that long, and the bar
- * timed for it. Kept in localStorage; letting go of the slider reloads the
- * page, to show the first load with it.
+ * Demo only — the made-up wait (the box, top left): how long the cards'
+ * "data" takes, from 0s to 5s, and the bar timed for it. Kept in
+ * localStorage; letting go of the slider reloads the page, to show the
+ * first load with it.
  *
  * The bar's timing must be there before the first paint, as the bar runs
  * from it — so a script in <head>, and a rule that hands its variables to
@@ -138,7 +74,6 @@ export function SaveButton({ save }: { save: () => Promise<void> }) {
  *       --pg-loading-progress-easing: var(--demo-bar-easing);
  *   }
  */
-
 const WAIT_KEY = "pg-demo-wait";
 const DEFAULT_WAIT = 1000;
 /* Stops only. "pg": our own sites — pages in about 0.2s. */
@@ -216,31 +151,41 @@ export function DemoWait() {
         }
         location.reload();
     };
+    // Let go with the keys that move the slider — not Tab passing through.
+    const keyUp = (e: KeyboardEvent<HTMLInputElement>) => {
+        if (/^(Arrow|Home|End|Page)/.test(e.key)) save(Number(e.currentTarget.value));
+    };
 
     return (
-        <aside aria-label="Made-up wait" style={{ position: "fixed", top: 16, left: 16, zIndex: 10, width: "36ch", font: "11px/1.5 ui-monospace, monospace" }}>
-            <p style={{ whiteSpace: "pre" }}>
-                {`server wait : ${seconds(stop.ms)}${stop.name === "pg" ? " · plusguard" : ""}\n`}
-                {`bar delay   : ${t.delay}ms\n`}
-                {`bar to 90%  : ${seconds(t.duration)}\n`}
-                {`bar start   : ${t.easing ? "gentle" : "fast"}`}
+        <aside className="wait" aria-label="Made-up wait">
+            <p className="wait-lines">
+                {`server wait : ${seconds(stop.ms)}${stop.name === "pg" ? " · plusguard" : ""}\n` +
+                    `bar delay   : ${t.delay}ms\n` +
+                    `bar to 90%  : ${seconds(t.duration)}\n` +
+                    `bar start   : ${t.easing ? "gentle" : "fast"}`}
             </p>
-            <p style={{ opacity: 0.6 }}>made up — demo only</p>
-            {/* While held: show; let go (pointer up, or a key): keep and reload. */}
+            <p className="wait-note">made up — demo only</p>
+            {/* While held: show; let go: keep and reload. */}
             <input
                 type="range"
                 min={0}
                 max={STOPS.length - 1}
                 step={1}
                 value={now}
-                aria-label="Server wait"
+                aria-label="Wait"
                 onChange={(e) => setHeld(Number(e.target.value))}
                 onPointerUp={(e) => save(Number(e.currentTarget.value))}
-                onKeyUp={(e) => save(Number(e.currentTarget.value))}
+                onKeyUp={keyUp}
             />
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10 }}>
+            <div className="wait-stops">
                 {STOPS.map((s, i) => (
-                    <button key={s.ms} type="button" aria-pressed={i === now} onClick={() => save(i)}>
+                    <button
+                        key={s.ms}
+                        type="button"
+                        aria-pressed={i === now}
+                        style={{ left: `${(i / (STOPS.length - 1)) * 100}%` }}
+                        onClick={() => save(i)}
+                    >
                         {s.name}
                     </button>
                 ))}
@@ -249,8 +194,22 @@ export function DemoWait() {
     );
 }
 
-/* The cards: aria-busy until their made-up "data" arrives — the bar waits
-   for them, on the first load and after every page change. */
+/* Where you are: the page number, or what was searched. */
+function Here() {
+    const page = useSearchParams();
+    const search = page.get("search");
+    return (
+        <span className="here">
+            {search !== null
+                ? `Searched for "${search}"${page.get("speed") ? " (quick)" : ""}`
+                : `You are on: Page ${page.get("page") ?? 1}`}
+        </span>
+    );
+}
+
+/* 1 · Ready means: loaded, and nothing busy. The cards are aria-busy until
+   their made-up "data" arrives — the bar waits for them, on the first load
+   and after every page change. */
 export function DemoCards() {
     const wait = useDemoWait();
     const [busy, setBusy] = useState(true);
@@ -261,12 +220,210 @@ export function DemoCards() {
     }, [wait]);
 
     return (
-        <div aria-busy={busy} aria-label="Loading cards" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
-            {["One", "Two", "Three"].map((name) => (
-                <div key={name} style={{ height: 96, borderRadius: 12, background: "rgb(127 127 127 / 0.15)" }}>
-                    {busy ? null : name}
-                </div>
-            ))}
+        <div className="cards" aria-busy={busy} aria-label="Loading cards">
+            <div className="card">One</div>
+            <div className="card">Two</div>
+            <div className="card">Three</div>
         </div>
+    );
+}
+
+/*
+ * 2 · Links: a link to another page of the site starts the bar. Timing on
+ * the link, or on anything above it — the nearest wins. A page change
+ * that stays on this page (a page number, a filter) can keep the scroll
+ * with scroll={false}; a new route opens at the top otherwise — Next's
+ * choice, not the bar's.
+ */
+export function Links() {
+    const pathname = usePathname();
+    return (
+        <ul className="list">
+            <li>
+                <Link href={pathname}>Page 1</Link>{" "}
+                <span>
+                    this page, loaded afresh — no <code>?page</code>, no <code>#hash</code>
+                </span>
+            </li>
+            <li>
+                <Link href="?page=2">Page 2</Link> <span>the defaults</span>
+            </li>
+            <li>
+                <Link href="?page=3" data-pg-loading-progress-duration="6000">
+                    Page 3
+                </Link>{" "}
+                <span>
+                    <code>-duration=&quot;6000&quot;</code>: creeps three times slower
+                </span>
+            </li>
+            <li>
+                <Link href="?page=4" data-pg-loading-progress-easing="linear">
+                    Page 4
+                </Link>{" "}
+                <span>
+                    <code>-easing=&quot;linear&quot;</code>: the same speed all the way to 90%
+                </span>
+            </li>
+            <li>
+                <Link href="?page=5" data-pg-loading-progress-delay="2000">
+                    Page 5
+                </Link>{" "}
+                <span>
+                    <code>-delay=&quot;2000&quot;</code>: shows only if not ready within 2 s — with a wait under 2 s,
+                    it never shows
+                </span>
+            </li>
+            <li>
+                <Link href="?page=6" data-pg-loading-progress-finish="1200">
+                    Page 6
+                </Link>{" "}
+                <span>
+                    <code>-finish=&quot;1200&quot;</code>: fills slowly once ready
+                </span>
+            </li>
+            <li data-pg-loading-progress="off">
+                <Link href="?page=7">Page 7</Link>{" "}
+                <span>
+                    inside <code>data-pg-loading-progress=&quot;off&quot;</code>: the click starts nothing — the next
+                    page&apos;s own first load still shows its bar
+                </span>
+            </li>
+            <li>
+                <a href="#links">#links</a> <span>this page: no bar</span>
+            </li>
+            <li>
+                <Link href="?page=8" target="_blank">
+                    Page 8
+                </Link>{" "}
+                <span>in a new tab: no bar here</span>
+            </li>
+        </ul>
+    );
+}
+
+/* 3 · Forms: a form sent the browser's own way starts it too, and takes
+   the same attributes — on the form, or on the button that sends it.
+   Next's <Form> sends itself (preventDefault, then a route change), so it
+   does not: call startLoading() in its onSubmit instead. */
+export function SearchForm() {
+    return (
+        <form className="row" action="#forms" data-pg-loading-progress-duration="15000">
+            <input name="search" placeholder="Search" aria-label="Search" />
+            <button>Search</button>
+            <button name="speed" value="quick" data-pg-loading-progress-duration="1000">
+                Quick search
+            </button>
+        </form>
+    );
+}
+
+/* 4 · Your own jobs: startLoading() starts it and returns done() — for a
+   button that fetches data, "load more", a filter. Several at once: it
+   fills when the last one is done. */
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function job(ms: number, timing?: Parameters<typeof startLoading>[0]) {
+    const done = startLoading(timing);
+    try {
+        await wait(ms); // your fetch
+    } finally {
+        done();
+    }
+}
+
+export function Jobs() {
+    return (
+        <div className="row">
+            <button type="button" onClick={() => job(2000)}>
+                A 2-second job
+            </button>
+            <button
+                type="button"
+                onClick={() => {
+                    job(1000);
+                    job(3000);
+                }}
+            >
+                Two jobs: 1 s and 3 s
+            </button>
+            <button type="button" onClick={() => job(6000, { duration: 6000, easing: "linear" })}>
+                A 6-second job, linear
+            </button>
+        </div>
+    );
+}
+
+/* The example page, as the static one: the same sections, in the same
+   order. */
+export default function Example() {
+    return (
+        <>
+            {/* In the root layout, in a real app. */}
+            <div data-pg-loading-progress data-pg-loading-progress-state="loading" />
+            <LoadingProgress />
+            <DemoWait />
+
+            <main>
+                <header>
+                    <h1>loading-progress</h1>
+                    <p>
+                        The thin red line along the top. It cannot know how long anything takes — it creeps, fast then
+                        slow, and fills only once the page is ready.
+                    </p>
+                    <Suspense fallback={null}>
+                        <Here />
+                    </Suspense>
+                </header>
+
+                <section>
+                    <h2>Ready means: loaded, and nothing busy</h2>
+                    <p>
+                        These cards wait for their &quot;data&quot; — as long as the box at the top left says — marked{" "}
+                        <code>aria-busy=&quot;true&quot;</code> until then. The bar waits for them too — on the first
+                        load and after every page change.{" "}
+                        <a
+                            href="#"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                location.reload();
+                            }}
+                        >
+                            Load this page again
+                        </a>{" "}
+                        to watch it.
+                    </p>
+                    <DemoCards />
+                </section>
+
+                <section id="links">
+                    <h2>Links</h2>
+                    <p>
+                        A link to another page of this site starts the bar; the next page carries on from where it
+                        was. Timing goes on the link, or on anything above it.
+                    </p>
+                    <Links />
+                </section>
+
+                <section id="forms">
+                    <h2>Forms</h2>
+                    <p>
+                        A form sent the browser&apos;s own way starts it too, and takes the same attributes — on the
+                        form, or on the button that sends it. It opens a new page, which starts at the top — or, with{" "}
+                        <code>action=&quot;#forms&quot;</code> as here, at this form.
+                    </p>
+                    <SearchForm />
+                </section>
+
+                <section>
+                    <h2>Your own jobs</h2>
+                    <p>
+                        <code>startLoading()</code> starts it and returns <code>done()</code> — for a button that
+                        fetches data, &quot;load more&quot;, a filter. No page change, so the page stays where it is.
+                        Several at once: it fills when the last one is done.
+                    </p>
+                    <Jobs />
+                </section>
+            </main>
+        </>
     );
 }
