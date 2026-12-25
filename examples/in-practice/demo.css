@@ -1,0 +1,127 @@
+/*
+ * Demo only — the box at the top left: how long the made-up server takes, and
+ * the line at the top timed for it. Not part of the page: on a site, leave out
+ * this file, static/demo.js and react/DemoWait.tsx.
+ *
+ * The same file in every in-practice example. The page may set, on :root:
+ *   --demo-wait-top   where the box starts: under the page's fixed bar. 1rem
+ */
+
+/* The line timed for the chosen wait, over the package's defaults. An easing
+   left unset falls back to the package's. */
+html[data-demo-bar] [data-pg-loading-progress] {
+    --pg-loading-progress-delay: var(--demo-bar-delay);
+    --pg-loading-progress-duration: var(--demo-bar-duration);
+    --pg-loading-progress-easing: var(--demo-bar-easing);
+}
+
+/* No room for it on a phone; the wait chosen on a computer still counts. */
+.demo-wait {
+    display: none;
+    position: absolute;
+    top: var(--demo-wait-top, 1rem);
+    left: 1rem;
+    z-index: 5;
+    width: 36ch;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--fg) 88%, transparent);
+    color: var(--bg);
+    font:
+        11px/1.5 ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+}
+/* Above the page's column, which makes room for it. */
+@media (width >= 48rem) {
+    .demo-wait {
+        display: flex;
+    }
+    main::before {
+        content: "";
+        display: block;
+        height: 9.5rem;
+    }
+}
+/* Beside the column, and it stays while the page scrolls. */
+@media (width >= 80rem) {
+    .demo-wait {
+        position: fixed;
+    }
+    main::before {
+        display: none;
+    }
+}
+.demo-wait-lines {
+    white-space: pre;
+}
+.demo-wait-note {
+    opacity: 0.6;
+}
+/* Drawn here, not the browser's: its own slider changes colour under the
+   pointer. */
+.demo-wait input {
+    width: 100%;
+    height: 0.875rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+}
+.demo-wait input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 30%, transparent);
+}
+.demo-wait input::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 30%, transparent);
+}
+.demo-wait input::-webkit-slider-thumb {
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: currentColor;
+    appearance: none;
+}
+.demo-wait input::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+.demo-wait-stops {
+    position: relative;
+    height: 1.5em;
+    font-size: 10px;
+}
+.demo-wait-stops button {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    opacity: 0.6;
+    cursor: pointer;
+    translate: -50% 0;
+}
+.demo-wait-stops button:first-child {
+    translate: 0 0;
+}
+.demo-wait-stops button:last-child {
+    translate: -100% 0;
+}
+.demo-wait-stops button[aria-pressed="true"] {
+    opacity: 1;
+    text-decoration: underline;
+}

@@ -1,0 +1,336 @@
+<!doctype html>
+<!-- loading-progress, in practice: the same page as examples/static, the way we
+     would build it on a site — with our other packages doing their part:
+
+     skeleton           grey boxes where the cards will be; aria-busy on them is
+                          what the line at the top waits for
+     scrollbar, Lenis   Plus Scroll: the page's scroll and its bar — what we
+                          recommend; the page works the same without them
+
+     Every link here goes to this same file with another ?query — a page change
+     for the browser, as a static site's next page is: the line carries on, and
+     the grey is there from the first paint.
+
+     On the skeleton every site of ours has: .pg-body > .pg-bodyUp +
+     .pg-bodyDown. -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>loading-progress — in practice</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/skeleton@2.0.3/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.2/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scrollbar@1.1.4/index.css" />
+        <link rel="stylesheet" href="../example.css" />
+        <!-- Demo only, with demo.js below. -->
+        <link rel="stylesheet" href="../demo.css" />
+        <script>
+            // The example's switches, as this tab left them: every link here loads
+            // the page again. On a site there is nothing to remember.
+            window.pgWanted = (() => {
+                const on = (name) => {
+                    try {
+                        return sessionStorage.getItem(`pg-example-${name}`) !== "off";
+                    } catch {
+                        return true;
+                    }
+                };
+                return { lenis: on("lenis"), bar: on("bar") };
+            })();
+        </script>
+        <script>
+            // Light or dark before the first paint: the switch's choice — one for
+            // every example — or the system's.
+            (() => {
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem("pg-example-scheme") || "system";
+                } catch {}
+                const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.dataset.scheme = dark ? "dark" : "light";
+            })();
+        </script>
+    </head>
+    <body>
+        <!-- Demo only: the box at the top left — how long the made-up server
+             takes. On a site, leave out demo.js and demo.css. -->
+        <script src="demo.js"></script>
+
+        <!-- The bar. Written "loading", it runs from the first paint — before any
+             script — and fills once the page is ready. -->
+        <div data-pg-loading-progress data-pg-loading-progress-state="loading"></div>
+
+        <!-- Our own bar along the edge. -->
+        <div data-pg-scrollbar>
+            <div data-pg-scrollbar-grip><div data-pg-scrollbar-thumb></div></div>
+        </div>
+        <script>
+            // The example's: switched off in this tab, it is out before the paint.
+            window.pgStrip = document.querySelector("[data-pg-scrollbar]");
+            if (!window.pgWanted.bar) window.pgStrip.remove();
+        </script>
+
+        <!-- .pg-body, the skeleton: the page in .pg-bodyUp, the footer in
+             .pg-bodyDown. What is fixed over the page stands outside it. -->
+        <div class="pg-body">
+            <div class="pg-bodyUp">
+                <main>
+                    <header>
+                        <h1>loading-progress</h1>
+                        <p>
+                            The thin red line along the top. It cannot know how long anything takes — it creeps, fast
+                            then slow, and fills only once the page is ready.
+                        </p>
+                        <span class="here" id="here"></span>
+                        <script>
+                            // Right here, before the first paint: filled later, it would push
+                            // the page down.
+                            (() => {
+                                const page = new URLSearchParams(location.search);
+                                document.getElementById("here").textContent = page.has("search")
+                                    ? `Searched for "${page.get("search")}"${page.get("speed") ? " (quick)" : ""}`
+                                    : `You are on: Page ${page.get("page") ?? 1}`;
+                            })();
+                        </script>
+                        <p>
+                            The same page as the example, with our other packages at work: skeleton,
+                            and Lenis with our scrollbar. The cards come from a made-up server, on the
+                            first load and after every page change — grey until they are here.
+                        </p>
+                        <div class="switches">
+                            <div class="scheme" role="group" aria-label="Colour scheme">
+                                <button type="button" data-scheme-choice="system">System</button>
+                                <button type="button" data-scheme-choice="light">Light</button>
+                                <button type="button" data-scheme-choice="dark">Dark</button>
+                            </div>
+                            <div class="scheme" role="group" aria-label="Smooth scroll">
+                                <button type="button" data-lenis-choice="on" aria-pressed="true">Lenis</button>
+                                <button type="button" data-lenis-choice="off" aria-pressed="false">Without</button>
+                            </div>
+                            <div class="scheme" role="group" aria-label="Scrollbar">
+                                <button type="button" data-bar-choice="on" aria-pressed="true">Our scrollbar</button>
+                                <button type="button" data-bar-choice="off" aria-pressed="false">Browser's</button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <section>
+                        <h2>Ready means: loaded, and nothing busy</h2>
+                        <p>
+                            These cards wait for their "data" — as long as the box at the top left says — marked
+                            <code>aria-busy="true"</code> until then.
+                            The bar waits for them too — on the first load and after every page change.
+                            <a href="#" id="reload">Load this page again</a> to watch it.
+                        </p>
+                        <div class="cards" id="cards" aria-busy="true" aria-label="Loading cards">
+                            <div class="card" data-pg-skeleton></div>
+                            <div class="card" data-pg-skeleton></div>
+                            <div class="card" data-pg-skeleton></div>
+                        </div>
+                    </section>
+
+                    <section id="links">
+                        <h2>Links</h2>
+                        <p>
+                            A link to another page of this site starts the bar; the next page carries on from where it
+                            was. Timing goes on the link, or on anything above it.
+                        </p>
+                        <ul class="list">
+                            <li>
+                                <a href="index.html">Page 1</a>
+                                <span>this page, loaded afresh — no <code>?page</code>, no <code>#hash</code></span>
+                            </li>
+                            <li><a href="?page=2">Page 2</a> <span>the defaults</span></li>
+                            <li>
+                                <a href="?page=3" data-pg-loading-progress-duration="6000">Page 3</a>
+                                <span><code>-duration="6000"</code>: creeps three times slower</span>
+                            </li>
+                            <li>
+                                <a href="?page=4" data-pg-loading-progress-easing="linear">Page 4</a>
+                                <span><code>-easing="linear"</code>: the same speed all the way to 90%</span>
+                            </li>
+                            <li>
+                                <a href="?page=5" data-pg-loading-progress-delay="2000">Page 5</a>
+                                <span><code>-delay="2000"</code>: shows only if not ready within 2 s — with a wait
+                                    under 2 s, it never shows</span>
+                            </li>
+                            <li>
+                                <a href="?page=6" data-pg-loading-progress-finish="1200">Page 6</a>
+                                <span><code>-finish="1200"</code>: fills slowly once ready</span>
+                            </li>
+                            <li data-pg-loading-progress="off">
+                                <a href="?page=7">Page 7</a>
+                                <span>inside <code>data-pg-loading-progress="off"</code>: the click starts nothing — the
+                                    next page's own first load still shows its bar</span>
+                            </li>
+                            <li><a href="#links">#links</a> <span>this page: no bar</span></li>
+                            <li><a href="?page=8" target="_blank">Page 8</a> <span>in a new tab: no bar here</span></li>
+                        </ul>
+                    </section>
+
+                    <section id="forms">
+                        <h2>Forms</h2>
+                        <p>
+                            A form sent the browser's own way starts it too, and takes the same attributes — on the
+                            form, or on the button that sends it. It opens a new page, which starts at the top — or,
+                            with <code>action="#forms"</code> as here, at this form.
+                        </p>
+                        <form class="row" action="#forms" data-pg-loading-progress-duration="15000">
+                            <input name="search" placeholder="Search" aria-label="Search" />
+                            <button>Search</button>
+                            <button name="speed" value="quick" data-pg-loading-progress-duration="1000">Quick search</button>
+                        </form>
+                    </section>
+
+                    <section>
+                        <h2>Your own jobs</h2>
+                        <p>
+                            <code>startLoading()</code> starts it and returns <code>done()</code> — for a button that
+                            fetches data, "load more", a filter. No page change, so the page stays where it is. Several
+                            at once: it fills when the last one is done.
+                        </p>
+                        <div class="row">
+                            <button id="one">A 2-second job</button>
+                            <button id="two">Two jobs: 1 s and 3 s</button>
+                            <button id="long">A 6-second job, linear</button>
+                        </div>
+                    </section>
+                </main>
+            </div>
+
+            <div class="pg-bodyDown">
+                <footer class="foot">@plusguard/loading-progress</footer>
+            </div>
+        </div>
+
+        <script type="module">
+            import { initLoadingProgress, startLoading } from "https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.2/dist/index.js";
+            import { initScrollbar } from "https://cdn.jsdelivr.net/npm/@plusguard/scrollbar@1.1.4/dist/index.js";
+
+            /* ---------- The packages ---------- */
+
+            initLoadingProgress();
+            initScrollbar();
+
+            /* ---------- 1 · The cards, from the server ---------- */
+
+            // On a site: await (await fetch("/api/cards")).json(). Here a timer is the
+            // server: it takes as long as the box at the top left says.
+            const fetchCards = () => new Promise((done) => setTimeout(done, window.pgDemo.ms, ["One", "Two", "Three"]));
+
+            // The answer in, in place of the grey. Nothing to tell the line at the top:
+            // it fills once nothing on the page is aria-busy.
+            const cards = document.getElementById("cards");
+            fetchCards().then((found) => {
+                cards.innerHTML = found.map((name) => `<div class="card">${name}</div>`).join("");
+                cards.setAttribute("aria-busy", "false");
+                cards.setAttribute("aria-label", "Cards");
+            });
+
+            document.getElementById("reload").addEventListener("click", (e) => {
+                e.preventDefault();
+                location.reload();
+            });
+
+            /* ---------- 4 · Your own jobs ---------- */
+
+            const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+            const job = async (ms, timing) => {
+                const done = startLoading(timing);
+                await wait(ms);
+                done();
+            };
+            document.getElementById("one").addEventListener("click", () => job(2000));
+            document.getElementById("two").addEventListener("click", () => {
+                job(1000);
+                job(3000);
+            });
+            document.getElementById("long").addEventListener("click", () => job(6000, { duration: 6000, easing: "linear" }));
+
+            /* ---------- Plus Scroll: Lenis and our own bar ---------- */
+
+            // Recommended, and on: start Lenis, and leave the bar in the page. Nothing
+            // to hand over: the bar reads the real scroll, which Lenis moves. Either
+            // works without the other.
+            const wanted = window.pgWanted;
+            let lenis = null;
+            const smooth = async (on) => {
+                if (!on) {
+                    lenis?.destroy();
+                    lenis = null;
+                    return;
+                }
+                const { default: Lenis } = await import("https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs");
+                if (lenis || !wanted.lenis) return;
+                lenis = new Lenis({ autoRaf: true, autoToggle: true });
+            };
+            // The bar taken hold of: a glide still running stops there.
+            const strip = window.pgStrip;
+            strip.addEventListener("pointerdown", () => lenis?.scrollTo(lenis.scroll, { immediate: true }));
+            smooth(wanted.lenis);
+
+            // The example's switches, kept for this tab. With our strip out of the
+            // page, the browser's own bar shows.
+            const choices = (name, run) => {
+                document.querySelectorAll(`[data-${name}-choice]`).forEach((button) =>
+                    button.addEventListener("click", () => {
+                        wanted[name] = button.getAttribute(`data-${name}-choice`) === "on";
+                        try {
+                            sessionStorage.setItem(`pg-example-${name}`, wanted[name] ? "on" : "off");
+                        } catch {}
+                        window.pgShowWanted();
+                        run(wanted[name]);
+                    }),
+                );
+            };
+            choices("lenis", smooth);
+            choices("bar", (on) => (on ? document.body.prepend(strip) : strip.remove()));
+        </script>
+        <script>
+            // The two switches show what is on — from the first paint.
+            window.pgShowWanted = () => {
+                for (const [name, on] of Object.entries(window.pgWanted))
+                    document
+                        .querySelectorAll(`[data-${name}-choice]`)
+                        .forEach((b) => b.setAttribute("aria-pressed", String((b.getAttribute(`data-${name}-choice`) === "on") === on)));
+            };
+            window.pgShowWanted();
+        </script>
+        <script>
+            // The colour-scheme switch: one choice for every example, kept in this
+            // browser — an example open in another tab follows it.
+            (() => {
+                const key = "pg-example-scheme";
+                const root = document.documentElement;
+                const system = matchMedia("(prefers-color-scheme: dark)");
+                const buttons = document.querySelectorAll("[data-scheme-choice]");
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem(key) || "system";
+                } catch {}
+                const apply = () => {
+                    const dark = choice === "dark" || (choice === "system" && system.matches);
+                    root.dataset.scheme = dark ? "dark" : "light";
+                    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.schemeChoice === choice)));
+                };
+                buttons.forEach((b) =>
+                    b.addEventListener("click", () => {
+                        choice = b.dataset.schemeChoice;
+                        try {
+                            localStorage.setItem(key, choice);
+                        } catch {}
+                        apply();
+                    }),
+                );
+                system.addEventListener("change", apply);
+                addEventListener("storage", (e) => {
+                    if (e.key !== key) return;
+                    choice = e.newValue || "system";
+                    apply();
+                });
+                apply();
+            })();
+        </script>
+    </body>
+</html>

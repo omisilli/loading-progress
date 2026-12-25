@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { doneLoading, initLoadingProgress, startLoading } from "@plusguard/loading-progress";
@@ -209,16 +209,22 @@ function Here() {
 
 /* 1 · Ready means: loaded, and nothing busy. The cards are aria-busy until
    their made-up "data" arrives — the bar waits for them, on the first load
-   and after every page change. */
+   and after every page change. Next keeps this component when only the
+   ?query changes, so what came is remembered with the query it came for:
+   another one, and the cards are busy again, in the same render. */
 export function DemoCards() {
     const wait = useDemoWait();
-    const [busy, setBusy] = useState(true);
+    const query = useSearchParams().toString();
+    const [came, setCame] = useState<string | null>(null);
     useEffect(() => {
         if (wait === null) return;
-        const timer = setTimeout(() => setBusy(false), wait);
+        const timer = setTimeout(() => setCame(query), wait);
         return () => clearTimeout(timer);
-    }, [wait]);
+    }, [wait, query]);
+    return <Cards busy={came !== query} />;
+}
 
+function Cards({ busy }: { busy: boolean }) {
     return (
         <div className="cards" aria-busy={busy} aria-label="Loading cards">
             <div className="card">One</div>
@@ -284,8 +290,8 @@ export function Links() {
             <li data-pg-loading-progress="off">
                 <Link href="?page=7">Page 7</Link>{" "}
                 <span>
-                    inside <code>data-pg-loading-progress=&quot;off&quot;</code>: the click starts nothing — the next
-                    page&apos;s own first load still shows its bar
+                    inside <code>data-pg-loading-progress=&quot;off&quot;</code>: the click starts nothing. On a static
+                    site the next page&apos;s own first load still shows its bar; here there is no such load
                 </span>
             </li>
             <li>
@@ -370,9 +376,11 @@ export default function Example() {
                         The thin red line along the top. It cannot know how long anything takes — it creeps, fast then
                         slow, and fills only once the page is ready.
                     </p>
-                    <Suspense fallback={null}>
+                    {/* As tall while it is not known yet: nothing moves. */}
+                    <Suspense fallback={<span className="here">&nbsp;</span>}>
                         <Here />
                     </Suspense>
+                    <SchemeSwitch />
                 </header>
 
                 <section>
@@ -392,7 +400,10 @@ export default function Example() {
                         </a>{" "}
                         to watch it.
                     </p>
-                    <DemoCards />
+                    {/* useSearchParams in its own Suspense: busy from the HTML on. */}
+                    <Suspense fallback={<Cards busy />}>
+                        <DemoCards />
+                    </Suspense>
                 </section>
 
                 <section id="links">
@@ -426,4 +437,51 @@ export default function Example() {
             </main>
         </>
     );
+}
+
+/* ---------- The example's own: the colour scheme, one for every example ---- */
+
+function SchemeSwitch() {
+    const [choice, setChoice] = useScheme();
+    // Before the paint, not after it: no flash of the other one.
+    useLayoutEffect(() => {
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => {
+            const dark = choice === "dark" || (choice === "system" && system.matches);
+            document.documentElement.dataset.scheme = dark ? "dark" : "light";
+        };
+        apply();
+        system.addEventListener("change", apply);
+        return () => system.removeEventListener("change", apply);
+    }, [choice]);
+    return (
+        <div className="scheme" role="group" aria-label="Colour scheme">
+            {["system", "light", "dark"].map((c) => (
+                <button key={c} type="button" aria-pressed={c === choice} onClick={() => setChoice(c)}>
+                    {c[0].toUpperCase() + c.slice(1)}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function useScheme() {
+    const value = useSyncExternalStore(
+        listen,
+        () => localStorage.getItem("pg-example-scheme") || "system",
+        () => "system",
+    );
+    const set = (next: string) => {
+        localStorage.setItem("pg-example-scheme", next);
+        dispatchEvent(new Event("pg-example:kept"));
+    };
+    return [value, set] as const;
+}
+function listen(changed: () => void) {
+    addEventListener("storage", changed);
+    addEventListener("pg-example:kept", changed);
+    return () => {
+        removeEventListener("storage", changed);
+        removeEventListener("pg-example:kept", changed);
+    };
 }

@@ -36,7 +36,7 @@ Or the CSS from CSS, which lets you pick the cascade layer:
 </script>
 ```
 
-Pin the version (`@1.3.1`) on a live site. A pinned URL never changes;
+Pin the version (`@1.3.2`) on a live site. A pinned URL never changes;
 `@1` follows the newest 1.x release.
 
 ## How long? Nobody knows
@@ -357,6 +357,35 @@ See [`examples/static/index.html`](examples/static/index.html) — links
 with each timing, a form, `off`, jobs of your own, and `aria-busy` cards
 whose "data" takes as long as a box at the top left says: from 0s to 5s,
 with the bar timed for each. The React example has the same box.
+
+## In practice, with our other packages
+
+The same page once more, the way we would build it on a site — start from
+this one: [`examples/in-practice/static`](examples/in-practice/static/index.html),
+[`examples/in-practice/react`](examples/in-practice/react/Example.tsx), and
+the look they share, [`example.css`](examples/in-practice/example.css).
+
+| Package            | What it does there                                                      |
+| ------------------ | ----------------------------------------------------------------------- |
+| `skeleton`         | Grey boxes where the cards will be, as tall; `aria-busy` on them is what the bar waits for |
+| `scrollbar`, Lenis | The page's scroll and its bar; loading-progress needs to know of neither |
+
+- **On every page change, not only the first load**: the bar carries on and the
+  grey is back. On a static site it is in the next page's HTML; on Next, which
+  keeps a component when only the `?query` changes, the cards remember the query
+  they came for.
+- **No call for the cards.** `aria-busy` alone holds the bar — so a link inside
+  `data-pg-loading-progress="off"` stays quiet. `startLoading()` is for jobs that
+  leave nothing busy on the page.
+
+Lenis with our own bar is what we recommend, and what the page opens with; two
+switches at its top show it without either. It stands on the skeleton every site
+of ours has — the page in `.pg-bodyUp`, the footer in `.pg-bodyDown`, both in
+`.pg-body`.
+
+The box at the top left is the example's, not the page's: how long the
+made-up server takes, from 0 to 5 seconds. On a site, leave out its files —
+`demo.css`, `static/demo.js` and `react/DemoWait.tsx`.
 
 ## Written by loading-progress
 

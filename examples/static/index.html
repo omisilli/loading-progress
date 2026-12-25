@@ -228,15 +228,19 @@
                     Menlo,
                     monospace;
             }
-            @media (min-width: 768px) {
+            @media (width >= 48rem) {
                 .wait {
                     display: flex;
                 }
-            }
-            /* Until there is room beside the page's column: room above it. */
-            @media (min-width: 768px) and (max-width: 1299px) {
+                /* Above the page's column, which makes room for it. */
                 main {
                     padding-top: 13.5rem;
+                }
+            }
+            /* Beside the column. */
+            @media (width >= 80rem) {
+                main {
+                    padding-top: 3rem;
                 }
             }
             .wait-lines {
@@ -412,6 +416,16 @@
                     then slow, and fills only once the page is ready.
                 </p>
                 <span class="here" id="here"></span>
+                <script>
+                    // Right here, before the first paint: filled later, it would push
+                    // the page down.
+                    (() => {
+                        const page = new URLSearchParams(location.search);
+                        document.getElementById("here").textContent = page.has("search")
+                            ? `Searched for "${page.get("search")}"${page.get("speed") ? " (quick)" : ""}`
+                            : `You are on: Page ${page.get("page") ?? 1}`;
+                    })();
+                </script>
                 <div class="scheme" role="group" aria-label="Colour scheme">
                     <button type="button" data-scheme-choice="system">System</button>
                     <button type="button" data-scheme-choice="light">Light</button>
@@ -504,11 +518,6 @@
 
         <script type="module">
             import { initLoadingProgress, startLoading } from "https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.2/dist/index.js";
-
-            const page = new URLSearchParams(location.search);
-            document.getElementById("here").textContent = page.has("search")
-                ? `Searched for "${page.get("search")}"${page.get("speed") ? " (quick)" : ""}`
-                : `You are on: Page ${page.get("page") ?? 1}`;
 
             document.getElementById("reload").addEventListener("click", (e) => {
                 e.preventDefault();
