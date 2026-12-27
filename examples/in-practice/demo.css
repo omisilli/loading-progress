@@ -3,6 +3,9 @@
  * the line at the top timed for it. Not part of the page: on a site, leave out
  * this file, static/demo.js and react/DemoWait.tsx.
  *
+ * It lies over the page, fixed, and the page makes no room for it: in the way,
+ * its first line folds it, and it stays folded.
+ *
  * The same file in every in-practice example. The page may set, on :root:
  *   --demo-wait-top   where the box starts: under the page's fixed bar. 1rem
  */
@@ -18,13 +21,10 @@ html[data-demo-bar] [data-pg-loading-progress] {
 /* No room for it on a phone; the wait chosen on a computer still counts. */
 .demo-wait {
     display: none;
-    position: absolute;
+    position: fixed;
     top: var(--demo-wait-top, 1rem);
     left: 1rem;
-    z-index: 5;
-    width: 36ch;
-    flex-direction: column;
-    gap: 0.375rem;
+    z-index: 10;
     padding: 0.625rem 0.75rem;
     border-radius: 0.6rem;
     background: color-mix(in srgb, var(--fg) 88%, transparent);
@@ -35,25 +35,42 @@ html[data-demo-bar] [data-pg-loading-progress] {
         Menlo,
         monospace;
 }
-/* Above the page's column, which makes room for it. */
-@media (width >= 48rem) {
+@media (min-width: 48rem) {
     .demo-wait {
-        display: flex;
-    }
-    main::before {
-        content: "";
         display: block;
-        height: 9.5rem;
     }
 }
-/* Beside the column, and it stays while the page scrolls. */
-@media (width >= 80rem) {
-    .demo-wait {
-        position: fixed;
-    }
-    main::before {
-        display: none;
-    }
+/* The first line: a press folds the rest away, another brings it back. */
+.demo-wait-fold {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    white-space: pre;
+    cursor: pointer;
+}
+.demo-wait-fold::after {
+    content: "▾" / "";
+    transition: rotate 0.2s;
+}
+.demo-wait-fold[aria-expanded="true"]::after {
+    rotate: 180deg;
+}
+.demo-wait-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    width: calc(36ch - 1.5rem);
+}
+.demo-wait-fold[aria-expanded="false"] + .demo-wait-body {
+    display: none;
 }
 .demo-wait-lines {
     white-space: pre;

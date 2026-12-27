@@ -21,6 +21,8 @@ import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
  *       </head>
  */
 const WAIT_KEY = "pg-demo-wait";
+/* "1" while the box is folded to its first line, "0" while it is open. */
+const FOLD_KEY = "pg-demo-wait-folded";
 const DEFAULT_WAIT = 1000;
 /* Stops only. "pg": our own sites — pages in about 0.2s. */
 const STOPS = [
@@ -80,12 +82,34 @@ function useDemoWait(): number | null {
     );
 }
 
+/* Not chosen yet: open where the screen is wide, folded where it is not. */
+function readFolded(): boolean {
+    try {
+        const saved = localStorage.getItem(FOLD_KEY);
+        if (saved === "0" || saved === "1") return saved === "1";
+    } catch {
+        // No storage: the default.
+    }
+    return !matchMedia("(min-width: 80rem)").matches;
+}
+
 const seconds = (ms: number) => `${Number((ms / 1000).toFixed(2))}s`;
 
 export function DemoWait() {
     const wait = useDemoWait();
     const [held, setHeld] = useState<number | null>(null);
+    const [pressed, setPressed] = useState<boolean | null>(null);
     if (wait === null) return null;
+
+    const folded = pressed ?? readFolded();
+    const fold = () => {
+        setPressed(!folded);
+        try {
+            localStorage.setItem(FOLD_KEY, folded ? "0" : "1");
+        } catch {
+            // No storage: nothing to keep.
+        }
+    };
 
     const now = held ?? STOPS.findIndex((s) => s.ms === wait);
     const stop = STOPS[now];
@@ -105,37 +129,41 @@ export function DemoWait() {
 
     return (
         <aside className="demo-wait" aria-label="Made-up wait">
-            <p className="demo-wait-lines">
-                {`server wait : ${seconds(stop.ms)}${stop.name === "pg" ? " · plusguard" : ""}\n` +
-                    `bar delay   : ${t.delay}ms\n` +
-                    `bar to 90%  : ${seconds(t.duration)}\n` +
-                    `bar start   : ${t.easing ? "gentle" : "fast"}`}
-            </p>
-            <p className="demo-wait-note">made up — demo only</p>
-            {/* While held: show; let go: keep and reload. */}
-            <input
-                type="range"
-                min={0}
-                max={STOPS.length - 1}
-                step={1}
-                value={now}
-                aria-label="Wait"
-                onChange={(e) => setHeld(Number(e.target.value))}
-                onPointerUp={(e) => save(Number(e.currentTarget.value))}
-                onKeyUp={keyUp}
-            />
-            <div className="demo-wait-stops">
-                {STOPS.map((s, i) => (
-                    <button
-                        key={s.ms}
-                        type="button"
-                        aria-pressed={i === now}
-                        style={{ left: `${(i / (STOPS.length - 1)) * 100}%` }}
-                        onClick={() => save(i)}
-                    >
-                        {s.name}
-                    </button>
-                ))}
+            <button type="button" className="demo-wait-fold" aria-expanded={!folded} onClick={fold}>
+                {`server wait : ${seconds(stop.ms)}${stop.name === "pg" ? " · plusguard" : ""}`}
+            </button>
+            <div className="demo-wait-body">
+                <p className="demo-wait-lines">
+                    {`bar delay   : ${t.delay}ms\n` +
+                        `bar to 90%  : ${seconds(t.duration)}\n` +
+                        `bar start   : ${t.easing ? "gentle" : "fast"}`}
+                </p>
+                <p className="demo-wait-note">made up — demo only</p>
+                {/* While held: show; let go: keep and reload. */}
+                <input
+                    type="range"
+                    min={0}
+                    max={STOPS.length - 1}
+                    step={1}
+                    value={now}
+                    aria-label="Wait"
+                    onChange={(e) => setHeld(Number(e.target.value))}
+                    onPointerUp={(e) => save(Number(e.currentTarget.value))}
+                    onKeyUp={keyUp}
+                />
+                <div className="demo-wait-stops">
+                    {STOPS.map((s, i) => (
+                        <button
+                            key={s.ms}
+                            type="button"
+                            aria-pressed={i === now}
+                            style={{ left: `${(i / (STOPS.length - 1)) * 100}%` }}
+                            onClick={() => save(i)}
+                        >
+                            {s.name}
+                        </button>
+                    ))}
+                </div>
             </div>
         </aside>
     );

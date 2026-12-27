@@ -10,6 +10,8 @@
  */
 (() => {
     const key = "pg-demo-wait";
+    // "1" while the box is folded to its first line, "0" while it is open.
+    const foldKey = "pg-demo-wait-folded";
     // Stops only. "pg": our own sites — pages in about 0.2s.
     const stops = [
         { ms: 0, name: "0s" },
@@ -29,7 +31,10 @@
     });
 
     let ms = 1000;
+    // Not chosen yet: open where the screen is wide, folded where it is not.
+    let folded = !matchMedia("(min-width: 80rem)").matches;
     try {
+        folded = { 0: false, 1: true }[localStorage.getItem(foldKey)] ?? folded;
         const saved = localStorage.getItem(key);
         if (saved !== null && stops.some((s) => s.ms === Number(saved))) ms = Number(saved);
     } catch {
@@ -50,10 +55,24 @@
     box.className = "demo-wait";
     box.setAttribute("aria-label", "Made-up wait");
     box.innerHTML = `
-        <p class="demo-wait-lines"></p>
-        <p class="demo-wait-note">made up — demo only</p>
-        <input type="range" min="0" max="${stops.length - 1}" step="1" aria-label="Wait" />
-        <div class="demo-wait-stops"></div>`;
+        <button type="button" class="demo-wait-fold"></button>
+        <div class="demo-wait-body">
+            <p class="demo-wait-lines"></p>
+            <p class="demo-wait-note">made up — demo only</p>
+            <input type="range" min="0" max="${stops.length - 1}" step="1" aria-label="Wait" />
+            <div class="demo-wait-stops"></div>
+        </div>`;
+    const fold = box.querySelector(".demo-wait-fold");
+    fold.setAttribute("aria-expanded", String(!folded));
+    fold.addEventListener("click", () => {
+        folded = !folded;
+        fold.setAttribute("aria-expanded", String(!folded));
+        try {
+            localStorage.setItem(foldKey, folded ? "1" : "0");
+        } catch {
+            // No storage: nothing to keep.
+        }
+    });
     const range = box.querySelector("input");
     const seconds = (n) => `${Number((n / 1000).toFixed(2))}s`;
     const buttons = stops.map((stop, i) => {
@@ -68,8 +87,8 @@
 
     const show = (i) => {
         const t = timing(stops[i].ms);
+        fold.textContent = `server wait : ${seconds(stops[i].ms)}${stops[i].name === "pg" ? " · plusguard" : ""}`;
         box.querySelector(".demo-wait-lines").textContent =
-            `server wait : ${seconds(stops[i].ms)}${stops[i].name === "pg" ? " · plusguard" : ""}\n` +
             `bar delay   : ${t.delay}ms\n` +
             `bar to 90%  : ${seconds(t.duration)}\n` +
             `bar start   : ${t.easing ? "gentle" : "fast"}`;

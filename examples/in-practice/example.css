@@ -82,10 +82,6 @@ main {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
 }
-/* Demo only (demo.css): the room it makes for the box is no row of ours. */
-main::before {
-    margin-bottom: -2.5rem;
-}
 .foot {
     padding: 1.5rem 1.25rem;
     color: var(--muted);
